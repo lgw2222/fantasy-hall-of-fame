@@ -965,13 +965,16 @@ function watch(id,b){const c=clips.find(q=>q.id===id);if(!c)return;lsView='';she
 const CHS=[['Mix'],['NBA','WJ2lWNubArHWmf3FIHbfcQ'],['ESPN','iWLfSweyRNmLpgEHekhoAg'],['College Football','zRWWsFjqHk1an4OnVPsl9g'],['NBA on ESPN','VSSpcmZD2PwPBqb8yKQKBA'],['Bleacher Report','9-OpMMVoNP5o10_Iyq7Ndw'],['MLB','oLrcjPV5PbUrUyXq5mjc_A']],MIX=[1,3,4,2,5];
 let yt=null,ytUp=0,ytCh=0,ytErr=0,ytBad=0,ytOn=0,ytId='',mixI=0,mixN=0;const mixAt={};
 const src=()=>ytCh||MIX[mixI%MIX.length],feed=()=>'UUSH'+CHS[src()][1];
-const tune=()=>{ytOn=0;mixN=0;try{yt.loadPlaylist({listType:'playlist',list:feed(),index:ytCh?0:mixAt[src()]||0});yt.mute()}catch{}};
+/* a fresh player for every account: loading a new list into a running one plays the old list first */
+let ytGen=0;
+function tune(){const gen=++ytGen,old=yt,at=ytCh?0:mixAt[src()]||0;ytOn=0;mixN=0;ytUp=0;ytVis=null;try{old?.destroy?.()}catch{}$('#ytw').innerHTML='<div id="ytp"></div>';
+  const p=yt=new YT.Player('ytp',{width:'100%',height:'100%',playerVars:{listType:'playlist',list:feed(),autoplay:calm?0:1,mute:1,playsinline:1,rel:0,loop:1,origin:location.origin},events:{onReady(){if(gen!==ytGen)return;ytUp=1;p.mute();if(at)p.playVideoAt(at);else if(!calm)p.playVideo();p.setLoop?.(true)},
+   onError(){if(gen!==ytGen)return;if(++ytErr>12){ytBad=1;ytVis=null}else setTimeout(()=>{if(gen===ytGen)ytErr%4||ytCh?p.nextVideo():mixNext()},300)},
+   onStateChange(e){if(gen!==ytGen||e.data!==1)return;const id=p.getVideoData?.()?.video_id||'';ytErr=0;if(id===ytId)return;ytId=id;ytOn=Date.now();if(!ytCh&&++mixN>4)mixNext()}}})}
 const mixNext=()=>{const c=src();mixAt[c]=((mixAt[c]||0)+4)%20;mixI++;tune()};
-function channel(){ytCh=(ytCh+1)%CHS.length;ytErr=0;if(ytUp&&!ytBad)tune();else{ytBad=0;ytUp?tune():startTV()}ytVis=null;$('#chn').textContent=CHS[ytCh][0];$('#chn').hidden=false;clearTimeout(channel.t);channel.t=setTimeout(()=>$('#chn').hidden=true,2200)}
-async function startTV(){if(yt||!LIVE)return;yt={};try{await new Promise((y,n)=>{window.onYouTubeIframeAPIReady=y;addJs('https://www.youtube.com/iframe_api').catch(n)});
-  yt=new YT.Player('ytp',{width:'100%',height:'100%',playerVars:{listType:'playlist',list:feed(),autoplay:calm?0:1,mute:1,playsinline:1,rel:0,loop:1,origin:location.origin},events:{onReady(){ytUp=1;yt.mute();if(!calm)yt.playVideo();yt.setLoop?.(true)},
-   onError(){if(++ytErr>12){ytBad=1;ytVis=null}else setTimeout(()=>ytErr%4||ytCh?yt.nextVideo():mixNext(),300)},
-   onStateChange(e){if(e.data!==1)return;ytErr=0;const id=yt.getVideoData?.()?.video_id||'';if(id===ytId)return;ytId=id;ytOn=Date.now();if(!ytCh&&++mixN>4)mixNext()}}})}catch{yt=null;ytBad=1}}
+function channel(){ytCh=(ytCh+1)%CHS.length;ytErr=ytBad=0;self.YT?.Player?tune():startTV();$('#chn').textContent=CHS[ytCh][0];$('#chn').hidden=false;clearTimeout(channel.t);channel.t=setTimeout(()=>$('#chn').hidden=true,2200)}
+let ytBusy=0;
+async function startTV(){if(yt||ytBusy||!LIVE)return;ytBusy=1;try{await new Promise((y,n)=>{window.onYouTubeIframeAPIReady=y;addJs('https://www.youtube.com/iframe_api').catch(n)});tune()}catch{ytBad=1}ytBusy=0}
 let ytVis=null;
 function placeTV(){const el=$('#vid'),v=cur==='bar'&&room.tvs?.find(q=>q.kind==='clip');let show=0;
  if(v&&$('#dim').hidden&&!fade&&!fadeTo){const k=SC/DPR,x=(v.x-cam.x)*k,y=(v.y-cam.y)*k,w=v.w*k,h=v.h*k,z=Math.min(1,w/220);show=ytUp&&!ytBad&&!calm&&y+h>62+h*.45;if(show){const st=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${z.toFixed(4)})`;if(el._p!==st){el._p=st;el.style.transform=st;el.style.width=w/z+'px';el.style.height=h/z+'px'}}}
