@@ -1028,7 +1028,7 @@ function step(dt){
  const cxT=pl.x/Q,cyT=(pl.y-3)/Q;if(!G)for(const e of room.exits)if(cxT>=e.x&&cxT<e.x+e.w&&cyT>=e.y&&cyT<e.y+e.h){fadeTo={id:e.to,exit:e};path=pend=null;return}
  near=null;let bd=sit||G?0:15;for(const e of room.ents)if(e.act&&!e.far&&!standIn(e)){const d=reach(e)-(e.npc?1:0);if(d<bd){bd=d;near=e}}
  if(!pan){const g=goal(),k=1-Math.pow(.0008,dt);cam.x+=(g.x-cam.x)*k;cam.y+=(g.y-cam.y)*k}
- if(!!sit!==sitCls){sitCls=!!sit;document.body.classList.toggle('sit',sitCls)}const pr=$('#prompt'),tx=G?G.hint:sit?'Stand up':near&&!path?near.say:'';if(pr._t!==tx){pr._t=tx;pr.hidden=!tx;pr.textContent=tx}
+ if(!!sit!==sitCls){sitCls=!!sit;document.body.classList.toggle('sit',sitCls)}const pr=$('#prompt'),tx=G?G.hint:sit?'Stand up':near&&!path?near.say:path?'':FP[cur]?.[0]||'';if(pr._t!==tx){pr._t=tx;pr.hidden=!tx;pr.textContent=tx}
 }
 function sprite(s,x,y,sh){const X=Math.round(x-s.width/2),Y=Math.round(y-s.height);if(room.shiny&&sh){wg.save();wg.globalAlpha=.16;wg.translate(0,2*Math.round(y)-4);wg.scale(1,-1);wg.beginPath();wg.rect(X,Y+s.height-26,s.width,26);wg.clip();wg.drawImage(s,X,Y);wg.restore()}wg.drawImage(s,X,Y)}
 const shadow=(x,y,w)=>{wg.fillStyle='#0a0c1a44';wg.beginPath();wg.ellipse(x,y-1,w,w*.33,0,0,7);wg.fill()};
@@ -1089,7 +1089,9 @@ let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)h
 let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;moveLive(dt);step(dt);if($('#dim').hidden||document.body.classList.contains('half')||!draw.once){draw();draw.once=!$('#dim').hidden}placeTV();requestAnimationFrame(loop)}
 
 /* ================= input ================= */
-const actNow=()=>{if(!$('#dim').hidden||fadeTo)return;if(G){if(Date.now()-lastPress>450){lastPress=Date.now();G.press()}return}if(Date.now()-lastPress<450)return;if(pan){pan=null;return}if(sit){stand();return}if(near)near.act()};
+/* on a field the Play button is always there, wherever you stand */
+const FP={foot:['Play football',()=>bowlMenu()],base:['Play baseball',()=>diaMenu()],park:['Shoot hoops',()=>room.ents.find(e=>e.say==='Shoot hoops')?.act()]};
+const actNow=()=>{if(!$('#dim').hidden||fadeTo)return;if(G){if(Date.now()-lastPress>450){lastPress=Date.now();G.press()}return}if(Date.now()-lastPress<450)return;if(pan){pan=null;return}if(sit){stand();return}if(near)near.act();else FP[cur]?.[1]()};
 addEventListener('keydown',e=>{if(G&&!e.repeat&&/^( |Enter|e|E)$/.test(e.key)&&$('#dim').hidden&&e.target.id!=='gmq'){e.preventDefault();lastPress=Date.now();G.press();return}if(G&&e.key==='Escape'){$('#gmq').click();return}const k=e.key.length===1?e.key.toLowerCase():e.key;if(!$('#dim').hidden){if(k==='Escape')closeSheet();return}if(/^Arrow| /.test(k))e.preventDefault();if((k===' '||k==='Enter'||k==='e')&&!e.repeat&&!(e.target.closest?.('button')&&k!=='e')){actNow();return}keys[k]=1});
 addEventListener('keyup',e=>{delete keys[e.key.length===1?e.key.toLowerCase():e.key]});addEventListener('blur',()=>{keys={};padV=[0,0]});
 const pad=$('#pad'),pv=e=>{const b=pad.getBoundingClientRect(),x=e.clientX-b.left-78,y=e.clientY-b.top-78;padV=Math.hypot(x,y)<14?[0,0]:Math.abs(x)>Math.abs(y)?[Math.sign(x),0]:[0,Math.sign(y)]};
