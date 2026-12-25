@@ -34,7 +34,7 @@ body.touch #pad,body.touch #aBtn{display:block}
 body.touch #prompt{bottom:calc(192px + env(safe-area-inset-bottom))}
 #prompt[hidden]{display:none}
 #gm{position:fixed;z-index:4;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;height:44px;display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);border:2px solid #0b0f1d;box-shadow:inset 0 0 0 2px var(--gold);border-radius:6px;padding:0 4px 0 16px;font-size:22px}#gm[hidden]{display:none}#gmt{flex:1;white-space:nowrap;overflow:hidden}#gmt b{font-size:30px;color:var(--gold)}#gmt i{font-style:normal;margin-left:12px}#gmt u{text-decoration:none;margin-left:12px;color:#7dffe9}#gmt u.off{color:#6d7596}#gmq{height:36px;border:0;border-radius:4px;background:var(--red);color:#fff;padding:0 16px;font-size:20px}body.game #hud{visibility:hidden}
-#vid{position:fixed;left:0;top:0;z-index:1;background:#000;transform-origin:0 0}#vid iframe{display:block;width:100%;height:100%;border:0}#chn{position:fixed;z-index:4;top:74px;left:50%;transform:translateX(-50%);background:#0a1230;color:var(--gold);border:2px solid var(--gold);border-radius:6px;padding:8px 22px;font-size:28px;font-weight:700}#chn[hidden]{display:none}
+#vid{position:fixed;left:0;top:0;z-index:1;background:#000;transform-origin:0 0}#esp,#ytw{width:100%;height:100%}#esp[hidden],#ytw[hidden]{display:none}#vid iframe{display:block;width:100%;height:100%;border:0}#chn{position:fixed;z-index:4;top:74px;left:50%;transform:translateX(-50%);background:#0a1230;color:var(--gold);border:2px solid var(--gold);border-radius:6px;padding:8px 22px;font-size:28px;font-weight:700}#chn[hidden]{display:none}
 .vid{aspect-ratio:16/9;background:#000;margin:-14px -18px 0}.vid iframe{width:100%;height:100%;border:0;display:block}.row.clp img{width:96px;height:54px;object-fit:cover;border-radius:4px}
 #tk{position:fixed;z-index:3;left:0;right:0;bottom:0;height:calc(44px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#0a1230;color:#e6ecff;border-top:3px solid var(--gold);display:flex;overflow:hidden;font-size:21px;cursor:pointer}#tk[hidden]{display:none}
 #tk>button{flex:none;border:0;background:#c9303a;color:#fff;font-weight:700;padding:0 14px;font-size:21px;z-index:1}#tkr{flex:1;overflow:hidden;min-width:0}#tkr>div{display:flex;width:max-content;height:100%;animation:tk 60s linear infinite;will-change:transform}#tkr>div>div{display:flex;align-items:center;flex:none;white-space:nowrap;padding-right:40px}
@@ -113,7 +113,7 @@ b,h1,h2,button,label,.lk{font-weight:400!important;font-synthesis:none}
 <div id="hud"><div id="place" role="status"><span></span></div><button data-a="people">People</button><button data-a="leagues">Leagues</button><button class="meb" data-a="mine" aria-label="My character"></button></div>
 <button id="prompt" hidden></button>
 <div id="gm" hidden><span id="gmt" role="status"></span><button id="gmq">Quit</button></div>
-<div id="vid" style="visibility:hidden"><div id="ytp"></div></div><div id="chn" role="status" hidden></div>
+<div id="vid" style="visibility:hidden"><div id="esp"></div><div id="ytw" hidden><div id="ytp"></div></div></div><div id="chn" role="status" hidden></div>
 <div id="tk" hidden><button aria-label="Open all live scores">LIVE</button><div id="tkr"><div></div></div></div>
 <div id="pad" aria-hidden="true"><i></i><i></i><i></i>
 <b style="left:69px;top:8px;border-bottom-color:#8c9ac9;border-top:0"></b><b style="left:69px;bottom:8px;border-top-color:#8c9ac9;border-bottom:0"></b><b style="top:69px;left:8px;border-right-color:#8c9ac9;border-left:0"></b><b style="top:69px;right:8px;border-left-color:#8c9ac9;border-right:0"></b></div>
@@ -646,13 +646,20 @@ const leadMap=()=>{const o={};for(const l of lsLeagues())(LS[l.id]?.ms||[]).forE
 function leadNews(old){for(const l of lsLeagues())(LS[l.id]?.ms||[]).forEach(m=>{if(!m.b)return;const was=old[l.id+'|'+m.a.who+'|'+m.b.who],now=Math.sign(m.a.p-m.b.p);if(was&&now&&was!==now){const[w,z]=now>0?[m.a,m.b]:[m.b,m.a];flash.unshift({t:Date.now(),s:`${w.who} takes the lead on ${z.who}, ${pts(w.p,l)} to ${pts(z.p,l)}`})}});flash=flash.filter(f=>Date.now()-f.t<9e5).slice(0,5)}
 async function loadPro(force){if((cur!=='bar'&&!force)||Date.now()-proAt<25000)return;proAt=Date.now();const S='https://site.api.espn.com/apis/site/v2/sports/',now=Date.now();
  await Promise.all(SRC.map(async([n,p])=>{try{const j=await espnGet(S+p+'/scoreboard');PRO[n]=(j.events||[]).map(e=>{const c=e.competitions?.[0]?.competitors||[],y=k=>c.find(t=>t.homeAway===k)||{},a=y('away'),h=y('home'),st=e.status?.type||{};return{id:e.id,st:st.state,d:+new Date(e.date),txt:st.state==='pre'?'':st.shortDetail||'',a:[a.team?.abbreviation||'?',a.score],h:[h.team?.abbreviation||'?',h.score]}}).filter(g=>g.st==='in'||(g.st==='post'?now-g.d<1296e5:g.d-now<1728e5)).sort((x,y)=>({in:0,post:1,pre:2}[x.st]-{in:0,post:1,pre:2}[y.st])||(x.st==='post'?y.d-x.d:x.d-y.d)).slice(0,14)}catch{}}));
- if(!PRO.news||now-PRO.nAt>6e5){PRO.nAt=now;const got=[[],[]],heads=[[],[]],okImg=u=>/^https:\/\/[\w.-]+\.(akamaized\.net|espncdn\.com|espn\.com)\//.test(u||'');
-  await Promise.all([['NFL','football/nfl'],['NBA','basketball/nba']].map(async([n,p],i)=>{const plays=[];
-   await Promise.all((PRO[n]||[]).filter(g=>g.st!=='pre').slice(0,3).map(async g=>{try{const j=await espnGet(S+p+'/summary?event='+g.id);plays.push((j.videos||[]).slice(0,4).map(v=>({id:String(v.id),t:v.headline||'',img:v.thumbnail,n:g.a[0]+' at '+g.h[0]})))}catch{}}));
-   try{const a=(await espnGet(S+p+'/news?limit=40')).articles||[];heads[i]=a.filter(a=>a.type==='HeadlineNews'&&a.headline&&!/betting|fantasy/.test(a.links?.web?.href||'')).slice(0,5).map(a=>a.headline);plays.push(a.filter(a=>a.type==='Media'&&a.headline).slice(0,6).map(v=>({id:String(v.id),t:v.headline,img:v.images?.[0]?.url,n:n})))}catch{}
-   got[i]=plays.flat()}));
-  const seen=new Set,mix=[];for(let i=0;i<20;i++)for(const g of got)if(g[i]&&/^\d+$/.test(g[i].id)&&okImg(g[i].img)&&!seen.has(g[i].id)){seen.add(g[i].id);mix.push(g[i])}clips=mix.slice(0,20);PRO.news=heads.flat()}
+ if(!PRO.news||now-PRO.nAt>3e5){PRO.nAt=now;await loadClips(S)}
 tkFill()}
+const gameClips={},okImg=u=>/^https:\/\/[\w.-]+\.(akamaized\.net|espncdn\.com|espn\.com)\//.test(u||'');let studio=[];
+async function loadClips(S){const now=Date.now(),ymd=d=>{const D=new Date(now-d*864e5);return''+D.getFullYear()+String(D.getMonth()+1).padStart(2,'0')+String(D.getDate()).padStart(2,'0')},heads=[],seen=new Set;
+ await Promise.all(SRC.map(async([n,p])=>{const days=/basketball/.test(p)?['','?dates='+ymd(1),'?dates='+ymd(2)]:[''],ev=(await Promise.all(days.map(d=>espnGet(S+p+'/scoreboard'+d).then(j=>j.events||[]).catch(()=>[])))).flat().filter(e=>e.status?.type?.state!=='pre'&&now-new Date(e.date)<6e8).sort((a,b)=>new Date(b.date)-new Date(a.date)),got=new Set;
+  await Promise.all(ev.filter(e=>!got.has(e.id)&&got.add(e.id)).slice(0,4).map(async e=>{const c=gameClips[e.id];seen.add(e.id);if(c&&c.done)return;try{const j=await espnGet(S+p+'/summary?event='+e.id),t=k=>e.competitions?.[0]?.competitors?.find(q=>q.homeAway===k)?.team?.abbreviation||'?';
+   gameClips[e.id]={done:e.status.type.state==='post'&&now-new Date(e.date)>324e5,v:(j.videos||[]).filter(v=>!(new Date(v.timeRestrictions?.expirationDate||4e12)<now)).map(v=>({id:String(v.id),t:v.headline||'',img:v.thumbnail,n:t('away')+' at '+t('home'),d:+v.duration||60,at:+new Date(v.originalPublishDate||e.date),play:1}))}}catch{}}))}));
+ for(const k in gameClips)if(!seen.has(k))delete gameClips[k];
+ const st=[];await Promise.all([['NFL','football/nfl'],['NBA','basketball/nba']].map(async([n,p],i)=>{try{const a=(await espnGet(S+p+'/news?limit=40')).articles||[];heads[i]=a.filter(a=>a.type==='HeadlineNews'&&a.headline&&!/betting|fantasy/.test(a.links?.web?.href||'')).slice(0,5).map(a=>a.headline);st.push(...a.filter(a=>a.type==='Media'&&a.headline).slice(0,5).map(v=>({id:String(v.id),t:v.headline,img:v.images?.[0]?.url,n,d:75,at:+new Date(v.published)||0})))}catch{}}));if(st.length)studio=st;
+ const ids=new Set;clips=[...Object.values(gameClips).flatMap(g=>g.v),...studio].filter(c=>/^\d+$/.test(c.id)&&c.t&&okImg(c.img)&&!ids.has(c.id)&&ids.add(c.id)).sort((a,b)=>b.at-a.at).slice(0,40);PRO.news=heads.flat().filter(Boolean)}
+/* the highlight loop on the big screen: ESPN's own player, newest clip first; new ones cut the line, then it starts over */
+const shown={};let espEnd=0,espId='',hideT=0;
+function espNext(){const c=[...clips].sort((a,b)=>(shown[a.id]||0)-(shown[b.id]||0)||b.at-a.at)[0],el=$('#esp');if(!c)return;shown[c.id]=Date.now();espId=c.id;espEnd=Date.now()+(Math.min(c.d,120)+19)*1000;el.innerHTML=`<iframe title="${esc(c.t)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen src="https://www.espn.com/watch/syndicatedplayer/_/id/${c.id}/endcard/false/autoplay/true/mute/true"></iframe>`}
+const espOff=()=>{if(espId){espId='';$('#esp').innerHTML=''}},onEsp=()=>CHS[ytCh][1]==='espn';
 function tkHTML(){const out=[],sec=(n,c,a)=>a.length&&out.push(`<b style="background:${c}">${esc(n)}</b>`+a.map(x=>`<span>${x}</span>`).join('')),two=(a,x,b,y)=>`<i class="${+x>+y?'w':''}">${esc(a)} ${esc(x)}</i> <i class="${+y>+x?'w':''}">${esc(b)} ${esc(y)}</i>`;
  sec('Lead change','#c9303a',flash.map(f=>esc(f.s)));
  const fan=lsLeagues().filter(l=>LS[l.id]?.ms.length).map(l=>[l,LS[l.id]]),pro=SRC.filter(([n])=>PRO[n]?.length);
@@ -680,10 +687,10 @@ function drawTV(v){const X=x=>(v.x+x-cam.x)*SC,Y=y=>(v.y+y-cam.y)*SC,F=(x,y,w,h,
   t(cut(A.who,14),5,by,5.6,up?g:w,'left');t(pts(A.p,l),mid-6,by,6.6,up?g:w,'right');if(B){t('v',mid,by-.4,4.4,'#8494cf');t(pts(B.p,l),mid+6,by,6.6,dn?g:w,'left');t(cut(B.who,14),v.w-5,by,5.6,dn?g:w,'right')}
   if(A.win!=null&&B){const L0=v.w-16,k=A.win*L0;F(8,y+h-3.4,L0,1,'#3a4a86');F(8,y+h-3.4,k,1,'#7dffe9')}});
  t('Updated '+clock(p.o.at)+(p.o.err?' (connection lost)':''),5,v.h-3.4,4.2,'#93a3dc','left');const n=pg.length;if(n>1)for(let i=0;i<n;i++)F(v.w-6-(n-i-1)*5,v.h-6,3,3,pg[i]===p?'#ffd35c':'#3a4a86')}
-function mixPages(kind){const hl=clips.map(c=>({c})),pro=SRC.filter(([n])=>PRO[n]?.length).flatMap(([n])=>{const g=PRO[n],o=[];for(let i=0;i<Math.min(g.length,8);i+=4)o.push({n,g:g.slice(i,i+4)});return o});if(kind==='hl')return hl;const o=[];for(let i=0;i<Math.max(pro.length,Math.min(hl.length,6));i++){if(pro[i])o.push(pro[i]);if(hl[i]&&i<8)o.push(hl[i])}return o}
+function mixPages(kind){const hl=clips.map(c=>({c})),pro=SRC.filter(([n])=>PRO[n]?.length).flatMap(([n])=>{const g=PRO[n],o=[];for(let i=0;i<Math.min(g.length,8);i+=4)o.push({n,g:g.slice(i,i+4)});return o});if(kind==='hl')return hl.slice(0,16);const o=[];for(let i=0;i<Math.max(pro.length,Math.min(hl.length,6));i++){if(pro[i])o.push(pro[i]);if(hl[i]&&i<8)o.push(hl[i])}return o}
 const pageAt=(kind,a)=>a[Math.floor((tm+(kind==='hl'?4:0))/7)%a.length],pics={},pic=u=>pics[u]||(pics[u]=Object.assign(new Image,{src:u}));
 function kindTV(v,t,F,X,Y){const k=v.kind;
- if(k==='clip'){t(!LIVE?'Highlights play on the real site':ytBad?'No clips right now':'Turning on the big screen...',v.w/2,v.h/2,7,'#cdd8ff');return}
+ if(k==='clip'){t(!LIVE?'Highlights play on the real site':calm?'Tap Game clips to watch':PRO.news&&!clips.length&&onEsp()?'No clips right now':'Loading the latest highlights...',v.w/2,v.h/2,7,'#cdd8ff');return}
  if(k==='top'){const g=Object.keys(GN)[Math.floor(tm/5)%3],a=ranked(g).slice(0,3);F(0,0,v.w,10,'#24503a');t(GN[g]+' top scores',v.w/2,7.4,4.8,'#fff');if(!a.length)t('Be the first!',v.w/2,28,5.6,'#cdd8ff');a.forEach(([i,n],j)=>{t(cut(P[i].n,12),4,19+j*11,5.4,j?'#e6ecff':'#ffd35c','left');t(String(n),v.w-4,19+j*11,5.8,j?'#e6ecff':'#ffd35c','right')});return}
  if(k==='fan'){const a=[];for(const l of lsLeagues()){const o=LS[l.id];if(!o?.ms.length)continue;const q=[...o.ms].sort((x,y)=>!!myM(y)-!!myM(x));for(let i=0;i<q.length;i+=2)a.push({l,o,a:q.slice(i,i+2)})}
   if(!a.length){t(lsOk?'No fantasy games':'Tuning in...',v.w/2,v.h/2,5.4,'#cdd8ff');return}const p=a[Math.floor(tm/6)%a.length];F(0,0,v.w,10,p.l.col);t(cut(p.l.n,24),v.w/2,7.6,5,'#fff');
@@ -695,22 +702,24 @@ function kindTV(v,t,F,X,Y){const k=v.kind;
  F(0,0,v.w,10,PC[p.n]);t(p.n,v.w/2,7.6,5,'#fff');p.g.forEach((g,i)=>{const y=20+i*12,on=g.st!=='pre',W2=+g.a[1]>+g.h[1],col=k=>!on||k?'#ffd35c':'#e6ecff';t(g.a[0]+(on?' '+g.a[1]:''),4,y,5.6,on?col(W2):'#e6ecff','left');t(on?'':'at',on?0:22,y,4.4,'#93a3dc','left');t(g.h[0]+(on?' '+g.h[1]:''),34,y,5.6,on?col(+g.h[1]>+g.a[1]):'#e6ecff','left');t(on?cut(g.txt,11):day(g.d),v.w-4,y,4.4,g.st==='in'?'#7dffe9':'#93a3dc','right')})}
 function openMix(k){const a=mixPages(k),p=a.length&&pageAt(k,a);if(p&&p.c)watch(p.c.id);else scores()}
 const clipRow=q=>`<button class="row clp" data-a="watch" data-id="${esc(q.id)}"><img src="${esc(q.img)}" alt="" loading="lazy"><span><b>${esc(q.t)}</b><small>${esc(q.n)}</small></span></button>`;
-async function clipList(){const T0='Game clips';sheet(T0,'<p>Getting the latest clips...</p>');if(!LIVE){$('#body').innerHTML='<p>Clips play on the real site.</p>';return}if(!clips.length)await loadPro(1);if(!open_(T0))return;const by=[...new Set(clips.map(c=>c.n))].sort((a,b)=>/ at /.test(b)-/ at /.test(a));$('#body').innerHTML=clips.length?by.map(n=>`<h2>${esc(/ at /.test(n)?n:n+' studio')}</h2>`+clips.filter(c=>c.n===n).map(clipRow).join('')).join('')+(cur==='bar'?'':'<div class="btns"><button class="btn p" data-a="gobar">Watch on the big screen</button></div>'):'<p>No clips right now. Try again in a minute.</p>'}
+async function clipList(){const T0='Game clips';sheet(T0,'<p>Getting the latest clips...</p>');if(!LIVE){$('#body').innerHTML='<p>Clips play on the real site.</p>';return}if(!clips.length)await loadPro(1);if(!open_(T0))return;const by=[...new Set([...clips].sort((a,b)=>b.at-a.at).map(c=>c.n))].sort((a,b)=>/ at /.test(b)-/ at /.test(a));$('#body').innerHTML=clips.length?by.map(n=>`<h2>${esc(/ at /.test(n)?n:n+' studio')}</h2>`+clips.filter(c=>c.n===n).map(clipRow).join('')).join('')+(cur==='bar'?'':'<div class="btns"><button class="btn p" data-a="gobar">Watch on the big screen</button></div>'):'<p>No clips right now. Try again in a minute.</p>'}
 /* one ESPN clip in ESPN's own player */
 function watch(id,b){const c=clips.find(q=>q.id===id);if(!c)return;lsView='';sheet('Highlight',`<div class="vid"><iframe src="https://www.espn.com/core/video/iframe?id=${encodeURIComponent(id)}&endcard=false" title="${esc(c.t)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div><p><b>${esc(c.t)}</b></p><h2>More clips</h2>`+clips.filter(q=>q.id!==id).slice(0,14).map(clipRow).join(''),b)}
 /* the big screen: YouTube's own player, muted, rolling through a channel's newest videos */
-const CHS=[['ESPN','UUiWLfSweyRNmLpgEHekhoAg'],['NBA','UULFWJ2lWNubArHWmf3FIHbfcQ'],['MLB','UULFoLrcjPV5PbUrUyXq5mjc_A']];
+const CHS=[['ESPN Highlights','espn'],['ESPN on YouTube','UUiWLfSweyRNmLpgEHekhoAg'],['House of Highlights','UUqQo7ewe87aYAe7ub5UqXMw'],['Bleacher Report','UU9-OpMMVoNP5o10_Iyq7Ndw'],['NBA','UULFWJ2lWNubArHWmf3FIHbfcQ'],['MLB','UULFoLrcjPV5PbUrUyXq5mjc_A']];
 let yt=null,ytUp=0,ytCh=0,ytErr=0,ytBad=0,ytOn=0,ytHop=0;
 const tune=()=>{ytErr=0;ytOn=0;try{yt.loadPlaylist({listType:'playlist',list:CHS[ytCh][1],index:0});yt.mute()}catch{}};
-function channel(){ytCh=(ytCh+1)%CHS.length;ytBad=0;if(ytUp)tune();$('#chn').textContent=CHS[ytCh][0];$('#chn').hidden=false;clearTimeout(channel.t);channel.t=setTimeout(()=>$('#chn').hidden=true,2200)}
-async function startTV(){if(yt||!LIVE)return;yt={};try{await new Promise((y,n)=>{window.onYouTubeIframeAPIReady=y;addJs('https://www.youtube.com/iframe_api').catch(n)});
+function channel(){setCh((ytCh+1)%CHS.length);$('#chn').textContent=CHS[ytCh][0];$('#chn').hidden=false;clearTimeout(channel.t);channel.t=setTimeout(()=>$('#chn').hidden=true,2200)}
+function setCh(i){ytCh=i;ytBad=0;if(onEsp()){try{yt?.pauseVideo?.()}catch{}}else{espOff();if(ytUp)tune();else startTV()}ytVis=null}
+async function startTV(){if(onEsp())return;if(yt||!LIVE)return;yt={};try{await new Promise((y,n)=>{window.onYouTubeIframeAPIReady=y;addJs('https://www.youtube.com/iframe_api').catch(n)});
   yt=new YT.Player('ytp',{width:'100%',height:'100%',playerVars:{listType:'playlist',list:CHS[ytCh][1],autoplay:calm?0:1,mute:1,playsinline:1,rel:0,loop:1,origin:location.origin},events:{onReady(){ytUp=1;yt.mute();if(!calm)yt.playVideo();yt.setLoop?.(true)},
-   onError(){if(++ytErr<8)setTimeout(()=>yt.nextVideo(),300);else if(++ytHop<CHS.length){ytCh=(ytCh+1)%CHS.length;tune()}else ytBad=1},
+   onError(){if(++ytErr<8)setTimeout(()=>yt.nextVideo(),300);else setCh(clips.length?0:1+ytCh%(CHS.length-1))},
    onStateChange(e){if(e.data===1){ytErr=ytHop=ytBad=0;ytOn=Date.now()}}}})}catch{yt=null;ytBad=1}}
 let ytVis=null;
 function placeTV(){const el=$('#vid'),v=cur==='bar'&&room.tvs?.find(q=>q.kind==='clip');let show=0;
- if(v&&$('#dim').hidden&&!fade&&!fadeTo){const k=SC/DPR,x=(v.x-cam.x)*k,y=(v.y-cam.y)*k,w=v.w*k,h=v.h*k;show=ytUp&&!ytBad&&y+h>62+h*.45;if(show){const st=`${x.toFixed(1)}px,${y.toFixed(1)}px`;if(el._p!==st){el._p=st;el.style.transform=`translate(${st})`}const z=w.toFixed(1)+'x'+h.toFixed(1);if(el._z!==z){el._z=z;el.style.width=w+'px';el.style.height=h+'px'}}}
- show=!!show;if(show!==ytVis){ytVis=show;el.style.visibility=show?'visible':'hidden';if(ytUp)try{show?calm||yt.playVideo():yt.pauseVideo()}catch{}}
+ if(v&&$('#dim').hidden&&!fade&&!fadeTo){const k=SC/DPR,x=(v.x-cam.x)*k,y=(v.y-cam.y)*k,w=v.w*k,h=v.h*k;show=(onEsp()?clips.length&&!calm:ytUp&&!ytBad)&&y+h>62+h*.45;if(show){const st=`${x.toFixed(1)}px,${y.toFixed(1)}px`;if(el._p!==st){el._p=st;el.style.transform=`translate(${st})`}const z=w.toFixed(1)+'x'+h.toFixed(1);if(el._z!==z){el._z=z;el.style.width=w+'px';el.style.height=h+'px'}}}
+ show=!!show;if(show!==ytVis){ytVis=show;el.style.visibility=show?'visible':'hidden';hideT=Date.now();$('#esp').hidden=!onEsp();$('#ytw').hidden=onEsp();if(ytUp&&!onEsp())try{show?calm||yt.playVideo():yt.pauseVideo()}catch{}}
+ if(onEsp()){if(show&&Date.now()>espEnd||show&&!espId)espNext();else if(!show&&espId&&Date.now()-hideT>2500)espOff();return}
  // nothing stays on for more than three minutes
  if(show&&ytOn&&Date.now()-ytOn>18e4){ytOn=Date.now();try{yt.nextVideo()}catch{}}}
 const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
@@ -999,6 +1008,6 @@ if(me&&me!=='guest'&&!T[me])me=null;
 enter('hall');avatar();addEventListener('resize',size);size();if(!me)pickMe();else intro();
 document.fonts?.ready.then(()=>draw.once=false);requestAnimationFrame(loop);
 if(LIVE)goLive();
-self.HOF={LS,TOP,play,get G(){return G},PRO,get sit(){return sit},get others(){return others},get P(){return P},get T(){return T},get L(){return L},get RANK(){return RANK},go,enter,pl,get room(){return room},stop(){pan=null},get cur(){return cur},get patch(){return patch}};
+self.HOF={get clips(){return clips},get esp(){return[espId,espEnd-Date.now(),shown]},skip(){espEnd=0},LS,TOP,play,get G(){return G},PRO,get sit(){return sit},get others(){return others},get P(){return P},get T(){return T},get L(){return L},get RANK(){return RANK},go,enter,pl,get room(){return room},stop(){pan=null},get cur(){return cur},get patch(){return patch}};
 }
 </script></body></html>
