@@ -70,6 +70,7 @@ img{image-rendering:pixelated;display:block}
 .yr{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:2px solid var(--paper2)}.yr img{height:46px;width:auto;margin:auto}.yr small{display:block;font-size:18px;color:var(--mut);line-height:1.15}.wl{text-align:right;font-size:25px;line-height:1}
 summary{cursor:pointer;min-height:36px;padding-top:7px;font-size:18px}
 .tag{display:inline-block;font-style:normal;font-size:15px;line-height:1;padding:3px 6px 2px;border-radius:3px;color:#fff;background:#4d556b;letter-spacing:.04em;vertical-align:2px;white-space:nowrap}.tag.ESPN{background:#b3202f}.tag.Sleeper{background:#0f6b73}.tag.Yahoo{background:#5b2a9d}
+#hud .on{font-style:normal;background:#2fae62;color:#fff;border-radius:9px;min-width:20px;padding:1px 6px 0;margin-left:7px;font-size:17px;line-height:19px;text-align:center}
 .seg{display:flex;margin:14px 0 4px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}.seg button{flex:1;min-height:44px;border:0;background:none;padding:4px 6px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .lg{display:flex;align-items:center;gap:10px;margin-top:22px;border-bottom:3px solid var(--ink);padding-bottom:7px}.lg img{height:34px;width:auto}.lg h2{margin:0!important;flex:1;line-height:1.05}.lg p{margin:0!important;text-align:right;font-size:24px;line-height:1}.lg small{display:block;font-size:17px;color:var(--mut)}
 .rc{display:grid;grid-template-columns:72px minmax(92px,1fr) minmax(0,1.25fr) auto;gap:0 8px;align-items:center;padding:8px 0;border-bottom:2px solid var(--paper2);line-height:1.1}
@@ -483,7 +484,7 @@ const look0={skin:S0[0],hair:'#6a4426',hs:'short',shirt:'#e9e1d0',pants:'#30344a
 function goal(){const W=room.w*Q,H=room.h*Q,cw=cv.width/SC-side,ch=cv.height/SC,top=62*DPR/SC,use=ch-ctl-top;const fx=pan?pan.x:pl.x,fy=pan?pan.y:pl.y-10;
  return{x:W<=cw?(W-cw)/2:Math.max(0,Math.min(W-cw,fx-cw/2)),y:H<=use?(H-use)/2-top:Math.max(-top,Math.min(H-use-top,fy-top-use/2))}}
 function snap(){if(room)cam=goal()}
-function enter(id,at){room=build(id);cur=id;let q=room.spawn;if(at)q=at;pl.x=q[0];pl.y=q[1];pl.dir=q[2]||'d';path=pend=null;near=null;$('#place span').textContent=room.name;size()}
+function enter(id,at){room=build(id);cur=id;let q=room.spawn;if(at)q=at;pl.x=q[0];pl.y=q[1];pl.dir=q[2]||'d';for(const d of[0,20,-20,38,-38])if(free(q[0]+d,q[1])&&!here().some(o=>Math.hypot(o.x-q[0]-d,o.y-q[1])<14)){pl.x=q[0]+d;break}path=pend=null;near=null;$('#place span').textContent=room.name;size()}
 function go(id,at){if(fadeTo)return;fadeTo={id,at};path=pend=null}
 const solidAt=(x,y)=>{const a=room.solid[Math.floor(y/Q)]?.[Math.floor(x/Q)];return a===undefined?1:a};
 const free=(x,y)=>!solidAt(x-4,y-1)&&!solidAt(x+4,y-1)&&!solidAt(x-4,y-5)&&!solidAt(x+4,y-5);
@@ -501,7 +502,7 @@ function step(dt){
  else if(path){if(!path.length){path=null;if(pend){const e=pend;pend=null;pl.dir=Math.abs(e.x-pl.x)>14?(e.x>pl.x?'r':'l'):e.y<pl.y?'u':'d';e.act()}}else{const[a,b]=path[0];dx=a-pl.x;dy=b-pl.y;if(Math.hypot(dx,dy)<1.8){path.shift();dx=dy=0}}}
  const n=Math.hypot(dx,dy);if(n){dx/=n;dy/=n;pl.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):dy>0?'d':'u';const v=dt*(path?96:84),X=pl.x+dx*v,Y=pl.y+dy*v;if(path||free(X,pl.y))pl.x=X;if(path||free(pl.x,Y))pl.y=Y;pl.t+=dt;pl.f=[1,0,2,0][Math.floor(pl.t*8)%4]}else{pl.f=0;pl.t=0}
  const cxT=pl.x/Q,cyT=(pl.y-3)/Q;for(const e of room.exits)if(cxT>=e.x&&cxT<e.x+e.w&&cyT>=e.y&&cyT<e.y+e.h){fadeTo={id:e.to,exit:e};path=pend=null;return}
- near=null;let bd=15;for(const e of room.ents)if(e.act&&!e.far){const d=reach(e)-(e.npc?1:0);if(d<bd){bd=d;near=e}}
+ near=null;let bd=15;for(const e of room.ents)if(e.act&&!e.far&&!standIn(e)){const d=reach(e)-(e.npc?1:0);if(d<bd){bd=d;near=e}}
  if(!pan){const g=goal(),k=1-Math.pow(.0008,dt);cam.x+=(g.x-cam.x)*k;cam.y+=(g.y-cam.y)*k}
  const pr=$('#prompt'),tx=near&&!path?near.say:'';if(pr._t!==tx){pr._t=tx;pr.hidden=!tx;pr.textContent=tx}
 }
@@ -510,9 +511,10 @@ const shadow=(x,y,w)=>{wg.fillStyle='#0a0c1a44';wg.beginPath();wg.ellipse(x,y-1,
 function txt(t,x,y,s,c,o={}){s*=1.3;cx.font=s*SC+'px Pix,sans-serif';cx.textAlign=o.al||'center';cx.lineJoin='round';if(o.glow){cx.shadowColor='#ffb83d99';cx.shadowBlur=s*SC*.7}cx.lineWidth=SC*(o.lw??1.7);cx.strokeStyle='#10152a';if(o.lw!==0)cx.strokeText(t,x,y);cx.shadowBlur=0;cx.fillStyle=c;cx.fillText(t,x,y)}
 function draw(){
  const bx=Math.floor(cam.x),by=Math.floor(cam.y);wg.setTransform(1,0,0,1,0,0);wg.fillStyle='#0b0f1d';wg.fillRect(0,0,vw,vh);wg.translate(-bx,-by);wg.drawImage(room.bg,0,0);
- const list=[...room.ents.filter(e=>e.spr||e.look),{me:1,x:pl.x,y:pl.y}].sort((a,b)=>a.y-b.y);
+ const crowd=here(),list=[...room.ents.filter(e=>e.spr||(e.look&&!standIn(e))),...crowd.map(o=>({live:o,x:o.x,y:o.y})),{me:1,x:pl.x,y:pl.y}].sort((a,b)=>a.y-b.y);
  for(const e of list){if(e.y<by-20||e.y>by+vh+90)continue;
   if(e.me){shadow(pl.x,pl.y,6);sprite(psp(myLook(),pl.dir,pl.f),pl.x,pl.y+2,1)}
+  else if(e.live){const o=e.live;shadow(o.x,o.y,6);sprite(psp(o.look,o.dir,o.f),o.x,o.y+2,1)}
   else if(e.look){const d=Math.hypot(pl.x-e.x,pl.y-e.y);e.dir=d<44?(Math.abs(pl.x-e.x)>Math.abs(pl.y-e.y)?(pl.x>e.x?'r':'l'):pl.y>e.y?'d':'u'):'d';shadow(e.x,e.y,6);const b=!calm&&Math.sin(tm*2.6+e.x)>.5?1:0;const s=psp(e.look,e.dir,0);if(b){const X=Math.round(e.x-10),Y=Math.round(e.y-26);wg.drawImage(s,0,0,20,20,X,Y+1,20,20);wg.drawImage(s,0,20,20,8,X,Y+20,20,8)}else sprite(s,e.x,e.y+2,1)}
   else{shadow(e.x,e.y,e.spr.width*.5);sprite(e.spr,e.x,e.y,1)}}
  cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;const ox=-Math.round((cam.x-bx)*SC),oy=-Math.round((cam.y-by)*SC);cx.drawImage(wb,ox,oy,vw*SC,vh*SC);
@@ -525,15 +527,32 @@ function draw(){
  if(!calm){room.ents.forEach((e,i)=>{if(!e.spark)return;for(let k=0;k<3;k++){const u=(tm*.45+i*.37+k*.33)%1;if(u>.22)continue;const n=Math.floor(tm*.45+i*.37+k*.33),w=e.spr.width*.55,X=(e.x-w/2+rnd(n,i+k)*w-cam.x)*SC,Y=(e.y-e.spr.height*(.45+rnd(i+k,n)*.42)-cam.y)*SC,q=Math.sin(u/.22*Math.PI)*3*SC;cx.fillStyle='#fffbe0';cx.fillRect(X-q,Y-SC/2,2*q,SC);cx.fillRect(X-SC/2,Y-q,SC,2*q)}});
   cx.fillStyle='#ffe9b044';for(let i=0;i<26;i++){const X=((rnd(i,1)*room.w*Q+Math.sin(tm*.3+i)*9)-cam.x)*SC,Y=(((rnd(1,i)*room.h*Q-tm*(2+i%4)))%(room.h*Q)+room.h*Q)%(room.h*Q);cx.fillRect(X,(Y-cam.y)*SC,SC*.8,SC*.8)}}
  for(const t of room.texts)txt(t.t,(t.x-cam.x)*SC,(t.y-cam.y)*SC,t.s,t.c,{al:t.al,glow:t.glow,w:700,lw:t.c==='#1c2440'?0:t.tag?1.6:2});
- for(const e of room.ents)if(e.label){const X=(e.x-cam.x)*SC,Y=(e.y+(e.ly||-30)-cam.y)*SC;if(Y<-60||Y>cv.height+60)continue;if(e.sub){txt(e.sub,X,Y,5.6,'#ffe2a0');txt(e.label,X,Y-6.6*SC,6.8,'#fffaf0',{w:700})}else txt(e.label,X,Y,6.4,'#fffaf0')}
+ for(const e of room.ents)if(e.label&&!standIn(e)){const X=(e.x-cam.x)*SC,Y=(e.y+(e.ly||-30)-cam.y)*SC;if(Y<-60||Y>cv.height+60)continue;if(e.sub){txt(e.sub,X,Y,5.6,'#ffe2a0');txt(e.label,X,Y-6.6*SC,6.8,'#fffaf0',{w:700})}else txt(e.label,X,Y,6.4,'#fffaf0')}
+ for(const o of crowd)txt(liveName(o),(o.x-cam.x)*SC,(o.y-29-cam.y)*SC,6.4,'#8dffb0');
  if(near&&!path){const X=(near.x-cam.x)*SC,Y=(near.y+(near.ly||-30)-(near.sub?15:8)-cam.y+Math.sin(tm*5)*1.2)*SC;cx.fillStyle='#ffd35c';cx.strokeStyle='#10152a';cx.lineWidth=SC;cx.beginPath();cx.moveTo(X-3.5*SC,Y-5*SC);cx.lineTo(X+3.5*SC,Y-5*SC);cx.lineTo(X,Y);cx.closePath();cx.stroke();cx.fill()}
  if(fade){const X=(pl.x-cam.x)*SC,Y=(pl.y-12-cam.y)*SC,R=(1-fade)*Math.hypot(cv.width,cv.height);cx.fillStyle='#090d1a';cx.beginPath();cx.rect(0,0,cv.width,cv.height);cx.arc(X,Y,Math.max(0,R),0,7,true);cx.fill()}
 }
 /* phones can wipe a hidden canvas while the page is in the background, so repaint the room if it ever goes blank */
 function repaint(){for(const k in cache)delete cache[k];const n=build(cur);room.bg=n.bg;room.g=n.g;for(const e of room.ents)if(e.spr){const i=room.ents.indexOf(e);if(n.ents[i]?.spr)e.spr=n.ents[i].spr}draw.once=false}
 const wiped=()=>{try{return room.g.getImageData(room.w*Q/2|0,room.h*Q/2|0,1,1).data[3]===0}catch{return false}};
+/* ================= other people walking around right now (Firebase, path hof/live) ================= */
+const LIVEDB='https://dynasty-draft-4934f-default-rtdb.firebaseio.com',others=new Map;let sid='',liveRef=null,liveOn=0,lastSent='',lastT=0,skew=0,away=0;
+const hx=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d,wd=v=>/^[a-z]{1,12}$/.test(v)?v:undefined;
+const cleanLook=(l={})=>{const o={...look0};for(const k of['skin','hair','shirt','pants','hat'])if(hx(l[k]))o[k]=l[k];for(const k of['hs','face','acc'])if(wd(l[k]))o[k]=l[k];if(/^\d{1,2}$/.test(l.num))o.num=String(l.num);return o};
+const liveName=o=>P[o.id]?.n||'Guest',fresh=o=>Date.now()+skew-o.t<70000,here=()=>[...others.values()].filter(o=>fresh(o)&&o.room===cur),online=()=>[...others.values()].filter(fresh);
+const standIn=e=>e.npc&&here().some(o=>o.id===e.id);
+function takeLive(all){const seen=new Set;for(const[k,v]of Object.entries(all||{}).slice(0,60)){if(k===sid||!v||typeof v!=='object')continue;const x=+v.x,y=+v.y,rm=String(v.r||'');if(!isFinite(x)||!isFinite(y)||x<0||y<0||x>9999||y>9999||!(rm==='hall'||(rm.startsWith('p:')&&P[rm.slice(2)])))continue;
+  seen.add(k);const o=others.get(k)||{x,y,f:0,wt:0},js=JSON.stringify(v.l||0);if(o.room!==rm||Math.hypot(o.x-x,o.y-y)>90){o.x=x;o.y=y}Object.assign(o,{tx:x,ty:y,room:rm,id:v.i==='guest'||!P[v.i]?'guest':v.i,dir:/^[udlr]$/.test(v.d)?v.d:'d',t:+v.t||0});if(o.js!==js){o.js=js;o.look=cleanLook(v.l||{})}others.set(k,o)}
+ for(const k of others.keys())if(!seen.has(k))others.delete(k);badge()}
+function badge(){const n=online().length,b=$('#hud [data-a=people]'),t=n?`People <i class="on">${n+1}</i>`:'People';if(b._t!==t){b._t=t;b.innerHTML=t;b.setAttribute('aria-label',n?`People, ${n+1} here now`:'People')}}
+function tellLive(force){if(!liveOn||!me||away||!$('#ttl')||/walking in/.test($('#dim').hidden?'':$('#ttl').textContent))return;const v={i:me,r:cur,x:Math.round(pl.x),y:Math.round(pl.y),d:pl.dir,l:myLook()},j=JSON.stringify(v),now=Date.now();if(j===lastSent&&!force&&now-lastT<25000)return;lastSent=j;lastT=now;liveRef.set({...JSON.parse(j),t:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{})}
+function moveLive(dt){for(const o of others.values()){const dx=o.tx-o.x,dy=o.ty-o.y,n=Math.hypot(dx,dy);if(n>.6){const v=Math.min(n,dt*Math.max(84,n*5));o.x+=dx/n*v;o.y+=dy/n*v;o.wt+=dt;o.f=[1,0,2,0][Math.floor(o.wt*8)%4]}else{o.f=0;o.wt=0}}}
+const addJs=u=>new Promise((y,n)=>{const e=document.createElement('script');e.src=u;e.onload=y;e.onerror=n;document.head.append(e)});
+async function goLive(){try{const b='https://www.gstatic.com/firebasejs/10.12.2/firebase-';await addJs(b+'app-compat.js');await addJs(b+'database-compat.js');firebase.initializeApp({databaseURL:LIVEDB,projectId:'dynasty-draft-4934f'});const db=firebase.database(),root=db.ref('hof/live');liveRef=root.push();sid=liveRef.key;
+  db.ref('.info/serverTimeOffset').on('value',q=>skew=q.val()||0);db.ref('.info/connected').on('value',q=>{liveOn=!!q.val();if(liveOn){liveRef.onDisconnect().remove();lastSent='';tellLive(1)}else{others.clear();badge()}});root.on('value',q=>takeLive(q.val()),()=>{});
+  setInterval(tellLive,160);setInterval(badge,5000);let tm1;document.addEventListener('visibilitychange',()=>{clearTimeout(tm1);if(document.hidden)tm1=setTimeout(()=>{away=1;liveRef.remove().catch(()=>{})},15000);else{away=0;lastSent=''}});addEventListener('pagehide',()=>liveRef.remove().catch(()=>{}))}catch{/* offline or blocked: the museum still works solo */}}
 let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=1;else if(hid){hid=0;repaint()}});addEventListener('pageshow',e=>{if(e.persisted)repaint()});cv.addEventListener('contextrestored',()=>{size();repaint()});setInterval(()=>{if(!document.hidden&&wiped())repaint()},1000);
-let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;step(dt);if($('#dim').hidden||document.body.classList.contains('half')||!draw.once){draw();draw.once=!$('#dim').hidden}requestAnimationFrame(loop)}
+let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;moveLive(dt);step(dt);if($('#dim').hidden||document.body.classList.contains('half')||!draw.once){draw();draw.once=!$('#dim').hidden}requestAnimationFrame(loop)}
 
 /* ================= input ================= */
 const actNow=()=>{if(!$('#dim').hidden||fadeTo)return;if(pan){pan=null;return}if(near)near.act()};
@@ -597,7 +616,8 @@ function league(id,b){const l=L[id],miss=l.seasons.filter(x=>!x.live&&!x.p[1]).l
  ${x.p[1]?`<small>2nd ${esc(P[x.p[1]].n)}${x.p[2]?', 3rd '+esc(P[x.p[2]].n):''}</small>`:''}${x.po.length?`<small>Playoffs: ${x.po.map(i=>esc(P[i].n)).join(', ')}</small>`:''}${Object.keys(x.rec).length?`<details><summary>Records</summary>${Object.entries(x.rec).sort((a,b)=>(a[1][0]||99)-(b[1][0]||99)||b[1][1]-a[1][1]).map(([i,r])=>`<small>${r[0]&&x.p[0]?ord(r[0])+' ':''}${esc(P[i].n)} ${wl(r)}${r[4]?', '+r[4].toLocaleString()+' pts':''}</small>`).join('')}</details>`:''}</div><button class="ed" data-a="edit" data-l="${esc(id)}" data-k="${esc(seaKey(x))}" aria-label="Edit ${esc(x.y)}">Edit</button></div>`).join('')}
  ${/^x/.test(id)&&patch.leagues[id]?`<label for="nw">Played on</label><select id="nw">${SITES.map(q=>`<option ${q===siteOf(l)?'selected':''}>${q}</option>`).join('')}</select><div class="btns"><button class="btn" data-a="savesite" data-id="${esc(id)}">Save site</button></div>`:''}
  ${miss&&id!=='ly'?`<p class="mut">2nd, 3rd and playoff teams are missing for ${miss} season${miss>1?'s':''}.</p>`:''}<div class="btns"><button class="btn" data-a="edit" data-l="${esc(id)}" data-k="">Add a season</button></div>`,b)}
-function people(){sheet('People',`<p>Tap anyone to see their trophies, or jump to their room from there.</p>`+RANK.map(id=>`<button class="row" data-a="person" data-id="${esc(id)}">${face(id)}<span><b>${esc(P[id].n)}</b><small>${[T[id][2].length&&T[id][2].length+' second',T[id][3].length&&T[id][3].length+' third',T[id].po.length&&T[id].po.length+(T[id].po.length===1?' banner':' banners')].filter(Boolean).join(', ')||'Nothing on record yet'}</small></span><em>${T[id][1].length||''}</em>${T[id][1].length?img(trophy('fb',1)):''}</button>`).join(''))}
+function hereNow(){const a=online();return a.length?`<h2 style="margin-top:0">Here right now (${a.length+1})</h2>${a.map(o=>`<button class="row" data-a="visit2" data-r="${esc(o.room)}">${img(person(o.look))}<span><b>${esc(liveName(o))}</b><small>${o.room==='hall'?'In the Main Hall':'In '+(P[o.room.slice(2)]?.n||'someone')+"'s room"}. Tap to go there.</small></span></button>`).join('')}<h2>Everyone</h2>`:''}
+function people(){sheet('People',hereNow()+`<p>Tap anyone to see their trophies, or jump to their room from there.</p>`+RANK.map(id=>`<button class="row" data-a="person" data-id="${esc(id)}">${face(id)}<span><b>${esc(P[id].n)}</b><small>${[T[id][2].length&&T[id][2].length+' second',T[id][3].length&&T[id][3].length+' third',T[id].po.length&&T[id].po.length+(T[id].po.length===1?' banner':' banners')].filter(Boolean).join(', ')||'Nothing on record yet'}</small></span><em>${T[id][1].length||''}</em>${T[id][1].length?img(trophy('fb',1)):''}</button>`).join(''))}
 function leagues(){const all=Object.values(L),bar=siteBar(all),ok=l=>!bar.on||siteOf(l)===bar.on,sec=(t,a)=>a.length?`<h2>${t}</h2>${f(a)}`:'',f=(a)=>a.map(l=>{const c=champ(l);return`<button class="row" data-a="league" data-id="${esc(l.id)}">${img(l.id==='ly'?trophy('fb',1,1):trophy(l.sport,1))}<span><b>${esc(l.n)}</b> ${tag(l)}<small>${l.id==='ly'?'Before 2016':SPORT[l.sport]+', '+l.seasons.length+' season'+(l.seasons.length>1?'s':'')}${c?`. ${l.on?'Champ':'Last champ'}: ${esc(P[c.p[0]].n)}`:''}</small></span></button>`}).join('');
  sheet('Leagues',`<div class="btns" style="margin-top:0"><button class="btn p" data-a="sleeper">Add or refresh Sleeper leagues</button></div>${instBtn()}${bar.html}${sec('Still running',all.filter(l=>l.on&&ok(l)))}${sec('Closed',all.filter(l=>!l.on&&ok(l)))}<div class="btns"><button class="btn" data-a="newl">Add a league from another site</button></div>`)}
 /* install to the home screen (live site only) */
@@ -676,6 +696,7 @@ const A={close:closeSheet,done:()=>hide(),sleeper,
  async slfind(){const n=val('su'),m=$('#sm');if(!n){m.textContent='Type a username first.';return}m.textContent='Looking...';$('#sl').innerHTML='';try{const c=await slFind(n);if(!m.isConnected)return;slChains=c||[];m.textContent=!c?'No Sleeper user has that name. Check the spelling.':c.length?'':'No basketball or football leagues found for that name.';slList()}catch(e){m.textContent=slFail(e)}},
  async sladd(d,b){const m=$('#sm'),c=slChains[d.i];b.disabled=true;b.textContent='Loading';try{const n=await slAdd(c);slList();if(m.isConnected)m.textContent=n?c[0].name+' is up to date, '+n+' season'+(n>1?'s':'')+' loaded.':'That league has no games played, so there is nothing to add.'}catch(e){if(m.isConnected)m.textContent=slFail(e);b.disabled=false;b.textContent='Try again'}},
  tab(d){tab=d.v;const y=$('#body').scrollTop;profile(d.id,back);$('#body').scrollTop=y},
+ visit2(d){hide();if(d.r!==cur)go(d.r)},
  install(){if(instEv){const e=instEv;instEv=null;e.prompt()}else installHelp()},
  site(d){siteF=d.v;if(!d.id)return leagues();A.mode({id:d.id,v:recMode})},
  savesite(d){patch.leagues[d.id].src=val('nw');refresh();league(d.id,back)},
@@ -708,6 +729,7 @@ function intro(){if(calm)return;pan={t:0,a:[8.5*Q,6*Q],x:8.5*Q,y:6*Q};cam=goal()
 if(me&&me!=='guest'&&!T[me])me=null;
 enter('hall');avatar();addEventListener('resize',size);size();if(!me)pickMe();else intro();
 document.fonts?.ready.then(()=>draw.once=false);requestAnimationFrame(loop);
-self.HOF={get P(){return P},get T(){return T},get L(){return L},get RANK(){return RANK},go,enter,pl,get room(){return room},stop(){pan=null},get cur(){return cur},get patch(){return patch}};
+if(LIVE)goLive();
+self.HOF={get others(){return others},get P(){return P},get T(){return T},get L(){return L},get RANK(){return RANK},go,enter,pl,get room(){return room},stop(){pan=null},get cur(){return cur},get patch(){return patch}};
 }
 </script></body></html>
