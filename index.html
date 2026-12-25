@@ -1114,7 +1114,7 @@ function draw(){
  for(const o of crowd)txt(liveName(o),(o.x-cam.x)*SC,(o.y-29-cam.y)*SC,6.4,'#8dffb0');
  if(near&&!path&&!G){const X=(near.x-cam.x)*SC,Y=(near.y+(near.ly||-30)-(near.sub?15:8)-cam.y+Math.sin(tm*5)*1.2)*SC;cx.fillStyle='#ffd35c';cx.strokeStyle='#10152a';cx.lineWidth=SC;cx.beginPath();cx.moveTo(X-3.5*SC,Y-5*SC);cx.lineTo(X+3.5*SC,Y-5*SC);cx.lineTo(X,Y);cx.closePath();cx.stroke();cx.fill()}
  if(G){G.paint();gBar()}
- if(fade){const X=(pl.x-cam.x)*SC,Y=(pl.y-12-cam.y)*SC,R=(1-fade)*Math.hypot(cv.width,cv.height);cx.fillStyle='#090d1a';cx.beginPath();cx.rect(0,0,cv.width,cv.height);cx.arc(X,Y,Math.max(0,R),0,7,true);cx.fill()}
+ if(fade){const X=(pl.x-cam.x)*SC,Y=(pl.y-12-cam.y)*SC,R=(1-fade)*Math.hypot(cv.width,cv.height);cx.fillStyle='#090d1a';cx.beginPath();cx.rect(0,0,cv.width,cv.height);cx.moveTo(X+Math.max(0,R),Y);cx.arc(X,Y,Math.max(0,R),0,Math.PI*2,true);cx.fill()}
 }
 /* phones can wipe a hidden canvas while the page is in the background, so repaint the room if it ever goes blank */
 function repaint(){for(const k in cache)delete cache[k];const n=build(cur);room.bg=n.bg;room.wing=n.wing;room.g=n.g;for(const e of room.ents)if(e.spr){const i=room.ents.indexOf(e);if(n.ents[i]?.spr)e.spr=n.ents[i].spr}draw.once=false}
