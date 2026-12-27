@@ -1,0 +1,21 @@
+name: Phone alerts
+on:
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/**', '.github/workflows/notify.yml']
+permissions:
+  contents: read
+concurrency:
+  group: phone-alerts
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 58
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/notify.mjs run
+        env:
+          PUSH_KEY: ${{ secrets.PUSH_KEY }}
