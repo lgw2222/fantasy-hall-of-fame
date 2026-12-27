@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 const DB=process.env.HOF_DB||'https://dynasty-draft-4934f-default-rtdb.firebaseio.com',ESPN=process.env.HOF_ESPN||'https://site.api.espn.com/apis/site/v2/sports/',APP='https://lgw2222.github.io/fantasy-hall-of-fame/';
 const SP={NFL:'football/nfl',NBA:'basketball/nba',CFB:'football/college-football',CBB:'basketball/mens-college-basketball'};
-const GN={jam:'Fantasy Jam',bowl:'Fantasy Bowl',dia:'Fantasy Baseball',hoops:'Hoops',threes:'the 3-Point Contest',derby:'the Home Run Derby',baseball:'batting practice',football:'Football'};
+const GN={jam:'Fantasy Jam',bowl:'Fantasy Bowl',dia:'Fantasy Baseball',hoops:'Hoops',threes:'the 3-Point Contest',derby:'the Home Run Derby',baseball:'batting practice',football:'Football',drag:'the Drag Race',range:'the Target Range'};
 const u8=s=>Buffer.from(s,'base64url'),b64=b=>Buffer.from(b).toString('base64url'),J=JSON.stringify,wait=ms=>new Promise(r=>setTimeout(r,ms)),txt=(v,n=60)=>String(v??'').replace(/[\u0000-\u001f<>]/g,'').slice(0,n),obj=v=>v&&typeof v==='object'?v:{},num=n=>Math.floor(+n||0).toLocaleString('en-US'),idOk=s=>/^[\w-]{1,60}$/.test(s);
 const db=async(p,o)=>{const r=await fetch(`${DB}/hof/${p}.json`,{signal:AbortSignal.timeout(20000),...o});if(!r.ok)throw Error('database '+r.status);return r.json()},put=(p,v,m='PUT')=>db(p,{method:m,body:J(v)});
 /* only the real push services, never an address somebody typed into the database */
