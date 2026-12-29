@@ -1,0 +1,27 @@
+name: Card prices
+on:
+  schedule:
+    - cron: '20 10 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: card-prices
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/cards.py
+      - run: |
+          git config user.name "Card prices"
+          git config user.email "actions@users.noreply.github.com"
+          git add cards.json prices.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "Daily card stats and prices"
+          git pull -q --rebase origin main
+          git push -q
